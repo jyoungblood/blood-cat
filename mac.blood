@@ -64,6 +64,12 @@ priv extern service Mac {
     @objc("setMenu:") fn menu(view: Obj, menu: Obj)
     @objc_class("NSMenu") fn menu_class() -> Obj
     @objc("addItemWithTitle:action:keyEquivalent:") fn item(menu: Obj, title: Obj, sel: Obj, key: Obj) -> Obj
+    @objc("representedObject") fn represented(item: Obj) -> Obj
+    @objc("setRepresentedObject:") fn set_represented(item: Obj, obj: Obj)
+    @objc_class("NSUserDefaults") fn defaults() -> Obj
+    @objc("standardUserDefaults") fn standard(cls: Obj) -> Obj
+    @objc("boolForKey:") fn get_bool(defaults: Obj, key: Obj) -> bool
+    @objc("setBool:forKey:") fn set_bool(defaults: Obj, value: bool, key: Obj)
     @objc("setTarget:") fn target(item: Obj, obj: Obj)
     @objc("setState:") fn state(item: Obj, value: i64)
     @objc("state") fn checked(item: Obj) -> i64

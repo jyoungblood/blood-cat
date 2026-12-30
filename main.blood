@@ -25,19 +25,24 @@ priv fn layer(parent: Obj, rect: Rect) -> Obj needs { Mac } {
     child
 }
 
-// Precompute exactly 17 poses. Core Animation plays them forwards and
-// backwards without an app timer redrawing the cat 16 times per second.
-priv fn pendulum(cat: Obj) needs { Mac } {
-    let base = body()
+// The original cat can reuse frames on the return swing. Blood drops
+// always fall forward in time, so that mode needs the whole cycle.
+priv fn pendulum(cat: Obj, thirsty: bool) needs { Mac } {
+    let base = if thirsty { bloodthirst_body() } else { body() }
     let frames = Mac.array(Mac.array_class())
-    for i in 0..=STEPS {
-        let frame = image(pose(base, i))
+    for i in 0..(2 * STEPS) {
+        if !thirsty && i > STEPS {
+            Mac.append(frames, Mac.at(frames, 2 * STEPS - i))
+            continue
+        }
+        let pixels = if thirsty { bloodthirst_frame(base, i) } else { pose(base, i) }
+        let frame = image(pixels)
         Mac.append(frames, frame)
         Mac.drop(frame)
     }
-    for i in 1..STEPS {
-        Mac.append(frames, Mac.at(frames, STEPS - i))
-    }
+    let tx = Mac.transaction()
+    Mac.begin(tx)
+    Mac.disable(tx, true)
     Mac.contents(cat, Mac.at(frames, 0))
     let animation = Mac.animate(Mac.animation(), string(c"contents"))
     Mac.mode(animation, string(c"discrete"))
@@ -45,6 +50,7 @@ priv fn pendulum(cat: Obj) needs { Mac } {
     Mac.duration(animation, 2.0)
     Mac.repeat_count(animation, 1.0e30)
     Mac.play(cat, animation, string(c"pendulum"))
+    Mac.commit(tx)
 }
 
 priv fn update(view: Obj, dial: Obj) needs { Mac } {
@@ -96,6 +102,11 @@ priv fn level(panel: Obj, floating: bool) needs { Mac } {
 priv const SIZE: i64 = 1
 priv const FLOAT: i64 = 2
 priv const CHIME: i64 = 3
+priv const BLOODTHIRST: i64 = 4
+
+priv fn preferences() -> Obj needs { Mac } {
+    Mac.standard(Mac.defaults())
+}
 
 priv fn resized(old: Rect, screen: Rect, large: bool) -> Rect {
     let w = if large { 300.0 } else { 150.0 }
@@ -120,11 +131,14 @@ pub fn cat_action(view: Obj, _cmd: Obj, item: Obj) {
             Mac.resize(panel, resized(Mac.frame(panel), Mac.visible(screen), enabled), true)
         } else if Mac.tag(item) == FLOAT {
             level(panel, enabled)
+        } else if Mac.tag(item) == BLOODTHIRST {
+            pendulum(Mac.represented(item), enabled)
+            Mac.set_bool(preferences(), enabled, string(c"BloodthirstMode"))
         }
     }
 }
 
-priv fn menu(view: Obj, app: Obj, large: bool) needs { Mac } {
+priv fn menu(view: Obj, app: Obj, large: bool, cat: Obj, thirsty: bool) needs { Mac } {
     let menu = Mac.create(Mac.menu_class())
     defer Mac.release(menu)
     let action = Mac.selector(c"catAction:")
@@ -139,6 +153,11 @@ priv fn menu(view: Obj, app: Obj, large: bool) needs { Mac } {
     let bell = Mac.item(menu, string(c"Chime Every Half Hour"), action, empty)
     Mac.target(bell, view)
     Mac.set_tag(bell, CHIME)
+    let mode = Mac.item(menu, string(c"Bloodthirst Mode"), action, empty)
+    Mac.set_represented(mode, cat)
+    Mac.target(mode, view)
+    Mac.set_tag(mode, BLOODTHIRST)
+    if thirsty { Mac.state(mode, 1) }
     Mac.add_item(menu, Mac.separator(Mac.menu_item()))
     let quit = Mac.item(menu, string(c"Quit Blood Cat"), Mac.selector(c"terminate:"), empty)
     Mac.target(quit, app)
@@ -176,12 +195,14 @@ priv fn install(app: Obj) needs { Mac } {
     Mac.content(panel, view)
     Mac.backed(view, true)
     let root = Mac.layer(view)
-    pendulum(layer(root, rect))
+    let cat = layer(root, rect)
+    let thirsty = Mac.get_bool(preferences(), string(c"BloodthirstMode"))
+    pendulum(cat, thirsty)
     let dial = layer(root, rect)
     Mac.set_tag(view, -1)
     update(view, dial)
     let _ = Mac.schedule(Mac.timer(), 1.0, view, tick, dial, true)
-    menu(view, app, rect.w > 150.0)
+    menu(view, app, rect.w > 150.0, cat, thirsty)
     Mac.show(panel)
 }
 

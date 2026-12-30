@@ -72,3 +72,33 @@ test "enlarging near an edge stays on the current display" {
     assert big.x == -1440.0 && big.y == 240.0
     assert big.w == 300.0 && big.h == 600.0
 }
+
+test "Bloodthirst Mode adds fangs and dripping front paws without touching the dial or hind paws" {
+    let normal = body()
+    let thirsty = bloodthirst_body()
+    assert thirsty[75 * WIDTH + 66] == WHITE && normal[75 * WIDTH + 66] == INK
+    assert thirsty[75 * WIDTH + 83] == WHITE && normal[75 * WIDTH + 83] == INK
+    assert thirsty[139 * WIDTH + 26] == CRIMSON
+    assert thirsty[139 * WIDTH + 121] == CRIMSON
+    for frame in 0..(2 * STEPS) {
+        let pixels = bloodthirst_frame(thirsty, frame)
+        for y in 100..195 {
+            for x in 44..105 { assert pixels[y * WIDTH + x] == normal[y * WIDTH + x] }
+        }
+        for y in 178..211 {
+            for x in 24..125 { assert pixels[y * WIDTH + x] == normal[y * WIDTH + x] }
+        }
+    }
+}
+
+test "drops fall on alternate beats, including during the return swing" {
+    let base = bloodthirst_body()
+    for frame in 0..(2 * STEPS) {
+        let pixels = bloodthirst_frame(base, frame)
+        if frame % STEPS < 4 { continue }
+        let t = frame % STEPS - 3
+        let y = 150 + t * t
+        let x = if frame < STEPS { 26 - t } else { 121 + t }
+        assert pixels[y * WIDTH + x] == CRIMSON
+    }
+}
