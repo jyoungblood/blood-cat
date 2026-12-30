@@ -1,6 +1,6 @@
 # Blood Cat
 
-A desktop cat clock for macOS, written entirely in [Blood](https://blood-lang.org/). The eyes and tail swing behind your windows. No Dock icon.
+The plan9 catclock utility, but it's on your macOS desktop. Written entirely in [Blood](https://blood-lang.org/)
 
 ![Blood Cat with a swinging tail and moving eyes](docs/blood-cat.gif)
 
