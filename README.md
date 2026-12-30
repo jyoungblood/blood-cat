@@ -44,7 +44,7 @@ Run `make check` to check, test, and lint the code. Use `make run` to build and 
 
 Port of the cat mode in [BarkyTheDog/catclock](https://github.com/BarkyTheDog/catclock), an X Window System xclock derivative. The original xclock code credits MIT Project Athena, Tony Della Fera, Dave Mankins, Ed Moy, Deanna Hohn, Philip J. Schneider and other contributors. See [COPYING](COPYING) for the original notices and terms.
 
-- `art.blood` combines the original catback, catwhite, cattie and eyes XBM masks in drawing order. The bow matches the lavender in the original repository GIF. The background is transparent.
+- `art.blood` combines the original catback, catwhite, cattie and eyes XBM masks in drawing order. The bow tie is white and the background is transparent.
 - `clock.blood` ports the projected pupils, two rotations of the seven-point tail and triangular clock hands from xclock.c. The original cat mode has no second hand.
 - `main.blood` plays 17 poses over a two-second round trip. The hands are a separate layer refreshed when the local minute changes. `mac.blood` declares the native APIs used directly by Blood.
 

@@ -1,13 +1,13 @@
 namespace blood_cat
 
-test "bitmap preserves a transparent background, paws, dial and lilac bow" {
+test "bitmap preserves a transparent background, paws, dial and white bow tie" {
     let rows = artwork()
     assert rows.len() == 211
     for row in rows { assert row.len() == WIDTH }
     let base = body()
     assert base.len() == 45000
     assert base[0] == 0
-    assert base[90 * WIDTH + 44] == LILAC
+    assert base[90 * WIDTH + 44] == WHITE
     assert base[150 * WIDTH + 75] == WHITE
     assert base[193 * WIDTH + 32] == WHITE
     assert base[193 * WIDTH + 116] == WHITE

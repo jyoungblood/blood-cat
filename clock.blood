@@ -9,7 +9,6 @@ priv const STEPS: u64 = 16
 // RGBA bytes in memory on Apple Silicon.
 priv const INK: u32 = 0xff000000
 priv const WHITE: u32 = 0xffffffff
-priv const LILAC: u32 = 0xffef9ca9
 
 priv fn body() -> Vec<u32> {
     let pixels = Vec.filled<u32>(WIDTH * HEIGHT, 0)
@@ -18,8 +17,7 @@ priv fn body() -> Vec<u32> {
         for x in 0..WIDTH {
             pixels[y * WIDTH + x] = match rows[y].byte(x) {
                 '#' => INK
-                '.' => WHITE
-                '+' => LILAC
+                '.' | '+' => WHITE
                 _ => 0
             }
         }
