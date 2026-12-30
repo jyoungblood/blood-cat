@@ -1,6 +1,8 @@
 # Blood Cat
 
-The Plan 9 catclock utility, but it's on your macOS desktop. Written entirely in [Blood](https://blood-lang.org/) 🩸
+The Plan 9 catclock utility, but it's on your macOS desktop. 
+
+Written entirely in [Blood](https://blood-lang.org/) 🩸
 
 | Original | Bloodthirst Mode |
 | :---: | :---: |
