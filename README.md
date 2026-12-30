@@ -1,8 +1,12 @@
 # Blood Cat
 
-The plan9 catclock utility, but it's on your macOS desktop. Written entirely in [Blood](https://blood-lang.org/)
+The Plan 9 catclock utility, but it's on your macOS desktop. Written entirely in [Blood](https://blood-lang.org/).
 
-![Blood Cat with a swinging tail and moving eyes](docs/blood-cat.gif)
+Here's a sneak peek at **Bloodthirst Mode**. He grows vampire fangs and drips blood from his front paws, one drop per second.
+
+| Original | Bloodthirst Mode |
+| :---: | :---: |
+| ![Cat clock with swinging tail and moving eyes](docs/blood-cat.gif) | ![Cat clock with fangs and blood dripping from alternating front paws](docs/bloodthirst.gif) |
 
 ## Install
 
