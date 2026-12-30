@@ -6,6 +6,17 @@ A desktop cat clock for macOS, written entirely in [Blood](https://blood-lang.or
 
 ## Install
 
+[**Download Blood Cat for macOS**](https://github.com/jyoungblood/blood-cat/releases/latest/download/Blood-Cat-macOS-arm64.zip) · [Release notes](https://github.com/jyoungblood/blood-cat/releases/latest)
+
+For Apple Silicon Macs running macOS 15 or later. No Blood or Xcode required.
+
+1. Unzip the download and drag **Blood Cat.app** to **Applications**.
+2. Open the app, then peek behind your windows.
+
+This build is ad hoc signed and hasn't been notarized by Apple. If macOS can't verify the developer and you trust this download, try opening it once, then go to **System Settings → Privacy & Security → Open Anyway**. [Apple's first-open instructions](https://support.apple.com/en-us/102445)
+
+## Build from source
+
 You'll need an Apple Silicon Mac running macOS 15 or later, Xcode Command Line Tools, and Blood. If you're missing them, run `xcode-select --install` and follow the [Blood installation instructions](https://blood-lang.org/).
 
 ```sh
