@@ -1,0 +1,121 @@
+namespace blood_cat
+
+// Opaque RGBA pixels, in the same byte order as the original cat.
+priv const CRIMSON: u32 = 0xff2514df
+priv const SHADOW: u32 = 0xff180681
+priv const GLINT: u32 = 0xff8c78ff
+
+// Spaces leave the underlying artwork alone.
+priv fn stamp(mut pixels: Vec<u32>, x: u64, y: u64, rows: [str]) {
+    for j in 0..rows.len() {
+        let row = rows[j]
+        for i in 0..row.len() {
+            let color = match row.byte(i) {
+                '#' => INK
+                '.' => WHITE
+                'r' => CRIMSON
+                's' => SHADOW
+                '*' => GLINT
+                _ => 0
+            }
+            if color != 0 { pixels[(y + j) * WIDTH + x + i] = color }
+        }
+    }
+}
+
+priv fn bloodthirst_body() -> Vec<u32> {
+    let pixels = body()
+    stamp(mut pixels, 58, 70, [
+        " ##                              ##",
+        "  #####                      #####",
+        "  ###########          ###########",
+        "   ##############################",
+        "   ###......##########......#####",
+        "    ##......##########......####",
+        "     ##.....##########.....####",
+        "      #.....##########.....###",
+        "       #....##########....###",
+        "       #....##########....##",
+        "        #..r##########r..##",
+        "        #.rr##########rr.#",
+        "         #r#...####...#r#",
+        "         #s#          #s#",
+        "          r",
+    ])
+    // Small streaks along the claws of the two paws holding the dial.
+    stamp(mut pixels, 24, 121, [
+        "                r",
+        "                 rr",
+        "           r      s",
+        "",
+        "              r",
+        "       r       rr",
+        "              rrrrs",
+        "           r   rrs",
+        "  r         rr  s",
+        "     r       rr",
+        "     r      rrrrs",
+        "    rr   r  rrrs",
+        "  rrrr    rr  s",
+        "  rrrr     rrr",
+        " rr*rrrr  rrrrs",
+        " srrrrrrrrrrrs",
+        " srrs srrr*rrs",
+        "  rs   srrrss",
+        "  rs    srs",
+        "         s",
+    ])
+    stamp(mut pixels, 104, 120, [
+        "   r",
+        " rr",
+        " s      r",
+        "",
+        "   rr",
+        "  rr",
+        " rrrs         r",
+        " ss       r",
+        "       r",
+        "     rr",
+        "    rrr      r",
+        "  rrrrs     rr  r",
+        "  srrs  r   rr  rr",
+        "   s  rr   rrr rrrr",
+        "     rr    rrrrr*rr",
+        "    rrrr  rrrrrrrrs",
+        "    srr*rrrrrs srrs",
+        "     srrrrrrs   srs",
+        "      srrrss     rs",
+        "       srs       rs",
+        "        s",
+    ])
+    pixels
+}
+
+// Alternate paws every second. Drops grow, stretch and pinch off, then
+// accelerate down with just enough outward motion to clear the back paws.
+priv fn drip(mut pixels: Vec<u32>, x: u64, phase: u64) {
+    if phase < 4 { return }
+    if phase < 8 {
+        stamp(mut pixels, x - 1, 140, ["rrs", " rs"])
+    } else if phase < 14 {
+        stamp(mut pixels, x - 1, 140, ["rrs", "rrs", "rrs", " s"])
+    } else if phase < 20 {
+        let neck = phase - 14
+        for j in 0..neck { pixels[(140 + j) * WIDTH + x] = CRIMSON }
+        stamp(mut pixels, x - 2, 140 + neck, ["  r", " rrs", "r*rrs", "rrrrs", " sss"])
+    } else {
+        let t = phase - 19
+        let y = 146 + t * t
+        let center = if x < WIDTH / 2 { x - t } else { x + t }
+        stamp(mut pixels, center - 2, y, ["  r", "  r", " rrs", " rrs", "r*rrs", "r*rrs", "rrrrs", " sss"])
+    }
+}
+
+priv fn bloodthirst_frame(base: [u32], frame: u64) -> Vec<u32> {
+    let cycle = STEPS * 2
+    let step = std.num.min(frame, cycle - frame)
+    let pixels = pose(base, step)
+    drip(mut pixels, 26, (frame + STEPS) % cycle)
+    drip(mut pixels, 121, frame)
+    pixels
+}
