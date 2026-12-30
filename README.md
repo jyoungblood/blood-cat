@@ -10,7 +10,9 @@ Written entirely in [Blood](https://blood-lang.org/) 🩸
 
 ## Install
 
-[**Download Blood Cat for macOS**](https://github.com/jyoungblood/blood-cat/releases/latest/download/Blood-Cat-macOS-arm64.zip) // [Release notes](https://github.com/jyoungblood/blood-cat/releases/latest)
+[**Download Blood Cat for macOS**](https://github.com/jyoungblood/blood-cat/releases/latest/download/Blood-Cat-macOS-arm64.zip) 
+
+[Release notes](https://github.com/jyoungblood/blood-cat/releases/latest)
 
 For Apple Silicon Macs running macOS 15 or later. No Blood or Xcode required.
 
@@ -21,4 +23,4 @@ This build is ad hoc signed and hasn't been notarized by Apple. If macOS can't v
 
 ---
 
-[Controls](docs/controls.md) // [Build from source](docs/build.md) // [Development](docs/development.md) // [Credits](docs/credits.md)
+[Controls](docs/controls.md) | [Build from source](docs/build.md) | [Development](docs/development.md) | [Credits](docs/credits.md)
