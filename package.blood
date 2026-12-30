@@ -1,0 +1,34 @@
+Package {
+    name: "blood_cat"
+    toolchain: "0.0.28"
+    version: "0.1.0"
+    entry: "blood_cat.main"
+    ffi: Ffi {
+        symbols: [
+            "objc_autoreleasePoolPush", "objc_autoreleasePoolPop", "sel_registerName",
+            "objc_allocateClassPair", "objc_registerClassPair", "class_addMethod", "cat_drag",
+            "cat_tick", "cat_action", "cat_chime", "performSelector:withObject:afterDelay:",
+            "NSBeep", "screen", "menu", "itemWithTag:", "alloc", "new", "release", "NSString",
+            "stringWithUTF8String:", "NSApplication", "sharedApplication",
+            "setActivationPolicy:", "run", "NSPanel",
+            "initWithContentRect:styleMask:backing:defer:", "setOpaque:", "setHasShadow:",
+            "setHidesOnDeactivate:", "setCollectionBehavior:", "setLevel:", "setContentView:",
+            "setBackgroundColor:", "orderFrontRegardless", "performWindowDragWithEvent:",
+            "setFrameUsingName:force:", "setFrameAutosaveName:", "setFrame:display:", "frame",
+            "NSScreen", "mainScreen", "visibleFrame", "NSColor", "clearColor", "NSControl",
+            "initWithFrame:", "setWantsLayer:", "window", "setTag:", "tag", "setMenu:",
+            "NSMenu", "addItemWithTitle:action:keyEquivalent:", "setTarget:", "setState:",
+            "state", "NSMenuItem", "separatorItem", "addItem:", "NSDate",
+            "timeIntervalSinceReferenceDate", "NSTimeZone", "localTimeZone", "secondsFromGMT",
+            "NSTimer", "scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:",
+            "userInfo", "CALayer", "layer", "setFrame:", "setAutoresizingMask:",
+            "setMagnificationFilter:", "addSublayer:", "setContents:", "CATransaction",
+            "begin", "setDisableActions:", "commit", "NSMutableArray", "array", "addObject:",
+            "objectAtIndex:", "CAKeyframeAnimation", "animationWithKeyPath:", "setValues:",
+            "setDuration:", "setRepeatCount:", "setCalculationMode:", "addAnimation:forKey:",
+            "CFDataCreate", "CGDataProviderCreateWithCFData", "CGColorSpaceCreateDeviceRGB",
+            "CGImageCreate", "CFRelease", "CGWindowLevelForKey",
+        ]
+        macos: Link { frameworks: ["AppKit", "QuartzCore", "CoreGraphics"] }
+    }
+}

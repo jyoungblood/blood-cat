@@ -1,0 +1,197 @@
+namespace blood_cat
+
+priv fn string(value: std.ffi.CStr) -> Obj needs { Mac } {
+    Mac.text(Mac.string(), value)
+}
+
+priv fn image(pixels: [u32]) -> Obj needs { Mac } {
+    // CFData copies the buffer before the Blood vector goes out of scope.
+    let data = Mac.data(0, pixels, (pixels.len() * 4).to_i64())
+    defer Mac.drop(data)
+    let provider = Mac.provider(data)
+    defer Mac.drop(provider)
+    let space = Mac.rgb()
+    defer Mac.drop(space)
+    // kCGImageAlphaPremultipliedLast. All pixels are opaque or fully clear.
+    Mac.image(WIDTH, HEIGHT, 8, 32, WIDTH * 4, space, 1, provider, 0, false, 0)
+}
+
+priv fn layer(parent: Obj, rect: Rect) -> Obj needs { Mac } {
+    let child = Mac.layer(Mac.layer_class())
+    Mac.bounds(child, rect)
+    Mac.autoresize(child, 2 | 16) // Flexible width and height
+    Mac.filter(child, string(c"nearest"))
+    Mac.attach(parent, child)
+    child
+}
+
+// Precompute exactly 17 poses. Core Animation plays them forwards and
+// backwards without an app timer redrawing the cat 16 times per second.
+priv fn pendulum(cat: Obj) needs { Mac } {
+    let base = body()
+    let frames = Mac.array(Mac.array_class())
+    for i in 0..=STEPS {
+        let frame = image(pose(base, i))
+        Mac.append(frames, frame)
+        Mac.drop(frame)
+    }
+    for i in 1..STEPS {
+        Mac.append(frames, Mac.at(frames, STEPS - i))
+    }
+    Mac.contents(cat, Mac.at(frames, 0))
+    let animation = Mac.animate(Mac.animation(), string(c"contents"))
+    Mac.mode(animation, string(c"discrete"))
+    Mac.values(animation, frames)
+    Mac.duration(animation, 2.0)
+    Mac.repeat_count(animation, 1.0e30)
+    Mac.play(cat, animation, string(c"pendulum"))
+}
+
+priv fn update(view: Obj, dial: Obj) needs { Mac } {
+    // Read wall time afresh so wake, DST and time-zone changes self-correct.
+    let seconds = Mac.now(Mac.date()).to_i64() + Mac.offset(Mac.local(Mac.zone()))
+    let minutes = (seconds / 60) % 720
+    let previous = Mac.tag(view)
+    if previous == minutes { return }
+    if previous >= 0 && minutes % 30 == 0 && Mac.checked(Mac.find_item(Mac.view_menu(view), CHIME)) == 1 {
+        Mac.beep()
+        if minutes % 60 == 0 {
+            Mac.later(view, Mac.selector(c"catChime:"), view, 0.4)
+        }
+    }
+    Mac.set_tag(view, minutes)
+    let pixels = Vec.filled<u32>(WIDTH * HEIGHT, 0)
+    hands(mut pixels, minutes.to_u64())
+    let frame = image(pixels)
+    let tx = Mac.transaction()
+    Mac.begin(tx)
+    Mac.disable(tx, true)
+    Mac.contents(dial, frame)
+    Mac.commit(tx)
+    Mac.drop(frame)
+}
+
+@c_fn("cat_chime")
+pub fn cat_chime(_view: Obj, _cmd: Obj, _sender: Obj) {
+    provide { Mac } { Mac.beep() }
+}
+
+@c_fn("cat_tick")
+pub fn cat_tick(view: Obj, _cmd: Obj, timer: Obj) {
+    provide { Mac } { update(view, Mac.info(timer)) }
+}
+
+@c_fn("cat_drag")
+pub fn cat_drag(view: Obj, _cmd: Obj, event: Obj) {
+    provide { Mac } { Mac.drag(Mac.window(view), event) }
+}
+
+priv fn level(panel: Obj, floating: bool) needs { Mac } {
+    // Above desktop icons, below normal windows. Floating is opt-in.
+    let key = if floating { 5i32 } else { 18i32 }
+    let extra = if floating { 0i64 } else { 1i64 }
+    Mac.level(panel, Mac.window_level(key).to_i64() + extra)
+}
+
+priv const SIZE: i64 = 1
+priv const FLOAT: i64 = 2
+priv const CHIME: i64 = 3
+
+priv fn resized(old: Rect, screen: Rect, large: bool) -> Rect {
+    let w = if large { 300.0 } else { 150.0 }
+    let h = w * 2.0
+    let x = old.x + (old.w - w) / 2.0
+    let y = old.y + (old.h - h) / 2.0
+    Rect {
+        x: std.num.clamp(x, screen.x, screen.x + std.num.max(0.0, screen.w - w)),
+        y: std.num.clamp(y, screen.y, screen.y + std.num.max(0.0, screen.h - h)),
+        w: w, h: h,
+    }
+}
+
+@c_fn("cat_action")
+pub fn cat_action(view: Obj, _cmd: Obj, item: Obj) {
+    provide { Mac } {
+        let panel = Mac.window(view)
+        let enabled = Mac.checked(item) == 0
+        Mac.state(item, if enabled { 1 } else { 0 })
+        if Mac.tag(item) == SIZE {
+            let screen = Mac.current_screen(panel) ?? Mac.primary(Mac.screen())
+            Mac.resize(panel, resized(Mac.frame(panel), Mac.visible(screen), enabled), true)
+        } else if Mac.tag(item) == FLOAT {
+            level(panel, enabled)
+        }
+    }
+}
+
+priv fn menu(view: Obj, app: Obj, large: bool) needs { Mac } {
+    let menu = Mac.create(Mac.menu_class())
+    defer Mac.release(menu)
+    let action = Mac.selector(c"catAction:")
+    let empty = string(c"")
+    let size = Mac.item(menu, string(c"Double Size"), action, empty)
+    Mac.target(size, view)
+    Mac.set_tag(size, SIZE)
+    if large { Mac.state(size, 1) }
+    let floating = Mac.item(menu, string(c"Always on Top"), action, empty)
+    Mac.target(floating, view)
+    Mac.set_tag(floating, FLOAT)
+    let bell = Mac.item(menu, string(c"Chime Every Half Hour"), action, empty)
+    Mac.target(bell, view)
+    Mac.set_tag(bell, CHIME)
+    Mac.add_item(menu, Mac.separator(Mac.menu_item()))
+    let quit = Mac.item(menu, string(c"Quit Blood Cat"), Mac.selector(c"terminate:"), empty)
+    Mac.target(quit, app)
+    Mac.menu(view, menu)
+}
+
+priv fn install(app: Obj) needs { Mac } {
+    let screen = Mac.visible(Mac.primary(Mac.screen()))
+    let start = Rect {
+        x: screen.x + 36.0, y: screen.y + screen.h - 336.0, w: 150.0, h: 300.0,
+    }
+    // Borderless nonactivating NSPanel, buffered backing store.
+    let panel = Mac.init_panel(Mac.alloc(Mac.panel()), start, 128, 2, false)
+    Mac.opaque(panel, false)
+    Mac.background(panel, Mac.clear(Mac.color()))
+    Mac.shadow(panel, false)
+    Mac.hides(panel, false)
+    Mac.behavior(panel, 1 | 16 | 64) // All Spaces, stationary, skip Cmd-`
+    level(panel, false)
+    let key = string(c"BloodCatDesktop")
+    let _ = Mac.restore(panel, key, true)
+    let _ = Mac.autosave(panel, key)
+    let frame = Mac.frame(panel)
+    let rect = Rect { x: 0.0, y: 0.0, w: frame.w, h: frame.h }
+
+    let cls = Mac.subclass(Mac.control(), c"BloodCatView", 0)
+    let tick = Mac.selector(c"catTick:")
+    let _ = Mac.method(cls, Mac.selector(c"mouseDown:"), Mac.drag_callback(), c"v@:@")
+    let _ = Mac.method(cls, tick, Mac.tick_callback(), c"v@:@")
+    let _ = Mac.method(cls, Mac.selector(c"catAction:"), Mac.action_callback(), c"v@:@")
+    let _ = Mac.method(cls, Mac.selector(c"catChime:"), Mac.chime_callback(), c"v@:@")
+    Mac.register(cls)
+    let view = Mac.init_view(Mac.alloc(cls), rect)
+    defer Mac.release(view)
+    Mac.content(panel, view)
+    Mac.backed(view, true)
+    let root = Mac.layer(view)
+    pendulum(layer(root, rect))
+    let dial = layer(root, rect)
+    Mac.set_tag(view, -1)
+    update(view, dial)
+    let _ = Mac.schedule(Mac.timer(), 1.0, view, tick, dial, true)
+    menu(view, app, rect.w > 150.0)
+    Mac.show(panel)
+}
+
+pub fn main() {
+    provide { Mac } {
+        let pool = Mac.pool()
+        let app = Mac.shared(Mac.application())
+        let _ = Mac.policy(app, 1) // Accessory app, no Dock icon
+        install(app)
+        Mac.drain(pool)
+        Mac.run(app)
+    }
+}

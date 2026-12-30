@@ -1,0 +1,74 @@
+namespace blood_cat
+
+test "bitmap preserves a transparent background, paws, dial and lilac bow" {
+    let rows = artwork()
+    assert rows.len() == 211
+    for row in rows { assert row.len() == WIDTH }
+    let base = body()
+    assert base.len() == 45000
+    assert base[0] == 0
+    assert base[90 * WIDTH + 44] == LILAC
+    assert base[150 * WIDTH + 75] == WHITE
+    assert base[193 * WIDTH + 32] == WHITE
+    assert base[193 * WIDTH + 116] == WHITE
+}
+
+test "eyes look away from the tail and meet in the middle" {
+    let base = body()
+    let left = pose(base, 0)
+    let center = pose(base, STEPS / 2)
+    let right = pose(base, STEPS)
+    assert left[250 * WIDTH + 45] == INK
+    assert center[250 * WIDTH + 70] == INK
+    assert right[250 * WIDTH + 91] == INK
+    for offset in [0u64, 31u64] {
+        let row = 41 * WIDTH + offset
+        assert left[row + 65] == INK && left[row + 55] == WHITE
+        assert center[row + 60] == INK
+        assert right[row + 55] == INK && right[row + 65] == WHITE
+    }
+}
+
+test "all poses leave the bow, face and paws unchanged" {
+    let base = body()
+    for i in 0..=STEPS {
+        let frame = pose(base, i)
+        for j in (53 * WIDTH)..(211 * WIDTH) { assert frame[j] == base[j] }
+    }
+}
+
+test "the hands wrap at noon and have distinct lengths" {
+    let pixels = Vec.filled<u32>(WIDTH * HEIGHT, 0)
+    hands(mut pixels, 180)
+    assert pixels[123 * WIDTH + 75] == INK
+    assert pixels[150 * WIDTH + 90] == INK
+    assert pixels[150 * WIDTH + 91] == 0
+    let noon = Vec.filled<u32>(WIDTH * HEIGHT, 0)
+    hands(mut noon, 720)
+    let midnight = Vec.filled<u32>(WIDTH * HEIGHT, 0)
+    hands(mut midnight, 0)
+    assert noon == midnight
+}
+
+test "every minute keeps both hands inside the dial" {
+    for i in 0..720 {
+        let pixels = Vec.filled<u32>(WIDTH * HEIGHT, 0)
+        hands(mut pixels, i)
+        assert pixels[150 * WIDTH + 75] == INK
+        for y in 115..186 {
+            for x in 40..111 {
+                let dx = x.to_i64() - 75
+                let dy = y.to_i64() - 150
+                if dx * dx + dy * dy > 28 * 28 { assert pixels[y * WIDTH + x] == 0 }
+            }
+        }
+    }
+}
+
+test "enlarging near an edge stays on the current display" {
+    let screen = Rect { x: -1440.0, y: 40.0, w: 1440.0, h: 800.0 }
+    let small = Rect { x: -1430.0, y: 540.0, w: 150.0, h: 300.0 }
+    let big = resized(small, screen, true)
+    assert big.x == -1440.0 && big.y == 240.0
+    assert big.w == 300.0 && big.h == 600.0
+}

@@ -1,0 +1,142 @@
+// Geometry ported from xclock.c (Copyright 1985 Massachusetts Institute
+// of Technology) in BarkyTheDog/catclock. See COPYING for the X11 notices.
+namespace blood_cat
+
+priv const WIDTH: u64 = 150
+priv const HEIGHT: u64 = 300
+priv const STEPS: u64 = 16
+
+// RGBA bytes in memory on Apple Silicon.
+priv const INK: u32 = 0xff000000
+priv const WHITE: u32 = 0xffffffff
+priv const LILAC: u32 = 0xffef9ca9
+
+priv fn body() -> Vec<u32> {
+    let pixels = Vec.filled<u32>(WIDTH * HEIGHT, 0)
+    let rows = artwork()
+    for y in 0..rows.len() {
+        for x in 0..WIDTH {
+            pixels[y * WIDTH + x] = match rows[y].byte(x) {
+                '#' => INK
+                '.' => WHITE
+                '+' => LILAC
+                _ => 0
+            }
+        }
+    }
+    pixels
+}
+
+@derive(Copy)
+priv struct Point { x: f64, y: f64 }
+
+// The two rotations in CreateTailPixmap each truncate to integer XPoints.
+priv fn rotate(p: Point, angle: f64) -> Point {
+    let (s, c) = angle.sin_cos()
+    Point { x: (p.x * c + p.y * s).trunc(), y: (p.y * c - p.x * s).trunc() }
+}
+
+// Round-ended line segment. Clip the tail at the first row below the paws.
+priv fn stroke(mut pixels: Vec<u32>, a: Point, b: Point, radius: f64, clip: u64) {
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let length2 = dx * dx + dy * dy
+    let left = (std.num.min(a.x, b.x) - radius).to_u64()
+    let right = (std.num.max(a.x, b.x) + radius).to_u64()
+    let top = std.num.max(clip, (std.num.min(a.y, b.y) - radius).to_u64())
+    let bottom = (std.num.max(a.y, b.y) + radius).to_u64()
+    for y in top..=bottom {
+        for x in left..=right {
+            let px = x.to_f64() - a.x
+            let py = y.to_f64() - a.y
+            let t = std.num.clamp((px * dx + py * dy) / length2, 0.0, 1.0)
+            let ex = px - t * dx
+            let ey = py - t * dy
+            if ex * ex + ey * ey <= radius * radius {
+                pixels[y * WIDTH + x] = INK
+            }
+        }
+    }
+}
+
+priv fn tail(mut pixels: Vec<u32>, swing: f64) {
+    let hook: Vec<Point> = [
+        .{ x: 0.0, y: 76.0 }, .{ x: 3.0, y: 82.0 }, .{ x: 10.0, y: 84.0 },
+        .{ x: 18.0, y: 82.0 }, .{ x: 21.0, y: 76.0 }, .{ x: 21.0, y: 70.0 },
+    ]
+    let last = Point { x: 74.0, y: 196.0 }
+    for p in hook {
+        let offset = rotate(rotate(p, -0.08), 0.4 * swing)
+        let next = Point { x: 74.0 + offset.x, y: 196.0 + offset.y }
+        stroke(mut pixels, last, next, 7.5, 211)
+        last = next
+    }
+}
+
+// The hands and projected pupils each span one interval on any scan line.
+priv fn fill(mut pixels: Vec<u32>, path: [Point], top: u64, bottom: u64) {
+    for y in top..bottom {
+        let row = y.to_f64()
+        let left = WIDTH.to_f64()
+        let right = 0.0
+        let a = path[path.len() - 1]
+        for b in path {
+            if (a.y > row) != (b.y > row) {
+                let x = a.x + (row - a.y) * (b.x - a.x) / (b.y - a.y)
+                left = std.num.min(left, x)
+                right = std.num.max(right, x)
+            }
+            a = b
+        }
+        if left < right {
+            for x in left.ceil().to_u64()..right.ceil().to_u64() {
+                pixels[y * WIDTH + x] = INK
+            }
+        }
+    }
+}
+
+priv fn pupil(mut pixels: Vec<u32>, swing: f64, origin: f64) {
+    let angle = std.f64.HALF_PI + 0.7 * swing
+    let points: Vec<Point> = []
+    for side in 0..2 {
+        let sign = if side == 0 { 1.0 } else { -1.0 }
+        let (s, c) = (angle + sign * std.f64.PI / 7.0).sin_cos()
+        for i in 0..13 {
+            let u = sign * (0.25 * i.to_f64() - std.f64.HALF_PI)
+            let scale = 23.0 / (2.0 + u.cos() * s)
+            points.push(Point {
+                x: origin + (12.0 + scale * u.cos() * c).trunc(),
+                y: 30.0 + (11.0 + scale * u.sin()).trunc(),
+            })
+        }
+    }
+    fill(mut pixels, points, 30, 53)
+}
+
+priv fn pose(base: [u32], step: u64) -> Vec<u32> {
+    let pixels = base.to_vec()
+    let swing = -(std.f64.PI * step.to_f64() / STEPS.to_f64()).cos()
+    tail(mut pixels, swing)
+    pupil(mut pixels, swing, 49.0)
+    pupil(mut pixels, swing, 80.0)
+    pixels
+}
+
+priv fn hand(mut pixels: Vec<u32>, fraction: f64, length: f64) {
+    let (s, c) = (2.0 * std.f64.PI * fraction).sin_cos()
+    let ws = 4.0 * s
+    let wc = 4.0 * c
+    let a = Point { x: 75.0 + (length * s).round(), y: 150.0 - (length * c).round() }
+    let b = Point { x: 75.0 - (ws + wc).round(), y: 150.0 + (wc - ws).round() }
+    let d = Point { x: 75.0 - (ws - wc).round(), y: 150.0 + (wc + ws).round() }
+    fill(mut pixels, [a, b, d], 123, 178)
+    stroke(mut pixels, a, b, 0.5, 0)
+    stroke(mut pixels, b, d, 0.5, 0)
+    stroke(mut pixels, d, a, 0.5, 0)
+}
+
+priv fn hands(mut pixels: Vec<u32>, minutes: u64) {
+    hand(mut pixels, (minutes % 60).to_f64() / 60.0, 27.0)
+    hand(mut pixels, (minutes % 720).to_f64() / 720.0, 15.0)
+}

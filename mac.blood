@@ -1,0 +1,111 @@
+// Minimal bindings to the macOS SDK. Obj is a borrowed Objective-C object
+// or a retained Core Foundation reference, depending on the API's create rule.
+namespace blood_cat
+
+@derive(Copy)
+@repr(transparent)
+priv struct Obj { priv raw: u64 }
+
+@derive(Copy)
+@repr(C)
+priv struct Rect { x: f64, y: f64, w: f64, h: f64 }
+
+priv extern service Mac {
+    fn pool() -> Obj = "objc_autoreleasePoolPush"
+    fn drain(pool: Obj) = "objc_autoreleasePoolPop"
+    fn selector(name: std.ffi.CStr) -> Obj = "sel_registerName"
+    fn subclass(parent: Obj, name: std.ffi.CStr, extra: u64) -> Obj = "objc_allocateClassPair"
+    fn register(cls: Obj) = "objc_registerClassPair"
+    fn method(cls: Obj, sel: Obj, imp: std.ffi.CFn<fn(Obj, Obj, Obj) -> ()>, types: std.ffi.CStr) -> u8 = "class_addMethod"
+    @c_symbol("cat_drag") fn drag_callback() -> std.ffi.CFn<fn(Obj, Obj, Obj) -> ()>
+    @c_symbol("cat_tick") fn tick_callback() -> std.ffi.CFn<fn(Obj, Obj, Obj) -> ()>
+    @c_symbol("cat_action") fn action_callback() -> std.ffi.CFn<fn(Obj, Obj, Obj) -> ()>
+    @c_symbol("cat_chime") fn chime_callback() -> std.ffi.CFn<fn(Obj, Obj, Obj) -> ()>
+    @objc("performSelector:withObject:afterDelay:") fn later(view: Obj, sel: Obj, arg: Obj, delay: f64)
+    fn beep() = "NSBeep"
+    @objc("screen") fn current_screen(panel: Obj) -> Option<Obj>
+    @objc("menu") fn view_menu(view: Obj) -> Obj
+    @objc("itemWithTag:") fn find_item(menu: Obj, tag: i64) -> Obj
+    @objc("alloc") fn alloc(cls: Obj) -> Obj
+    @objc("new") fn create(cls: Obj) -> Obj
+    @objc("release") fn release(obj: Obj)
+    @objc_class("NSString") fn string() -> Obj
+    @objc("stringWithUTF8String:") fn text(cls: Obj, value: std.ffi.CStr) -> Obj
+    @objc_class("NSApplication") fn application() -> Obj
+    @objc("sharedApplication") fn shared(cls: Obj) -> Obj
+    @objc("setActivationPolicy:") fn policy(app: Obj, value: i64) -> bool
+    @objc("run") fn run(app: Obj)
+    @objc_class("NSPanel") fn panel() -> Obj
+    @objc("initWithContentRect:styleMask:backing:defer:") fn init_panel(panel: Obj, move rect: Rect, style: u64, backing: u64, later: bool) -> Obj
+    @objc("setOpaque:") fn opaque(panel: Obj, flag: bool)
+    @objc("setHasShadow:") fn shadow(panel: Obj, flag: bool)
+    @objc("setHidesOnDeactivate:") fn hides(panel: Obj, flag: bool)
+    @objc("setCollectionBehavior:") fn behavior(panel: Obj, mask: u64)
+    @objc("setLevel:") fn level(panel: Obj, value: i64)
+    @objc("setContentView:") fn content(panel: Obj, view: Obj)
+    @objc("setBackgroundColor:") fn background(panel: Obj, color: Obj)
+    @objc("orderFrontRegardless") fn show(panel: Obj)
+    @objc("performWindowDragWithEvent:") fn drag(panel: Obj, event: Obj)
+    @objc("setFrameUsingName:force:") fn restore(panel: Obj, key: Obj, force: bool) -> bool
+    @objc("setFrameAutosaveName:") fn autosave(panel: Obj, key: Obj) -> bool
+    @objc("setFrame:display:") fn resize(panel: Obj, move rect: Rect, display: bool)
+    @objc("frame") fn frame(obj: Obj) -> Rect
+    @objc_class("NSScreen") fn screen() -> Obj
+    @objc("mainScreen") fn primary(cls: Obj) -> Obj
+    @objc("visibleFrame") fn visible(screen: Obj) -> Rect
+    @objc_class("NSColor") fn color() -> Obj
+    @objc("clearColor") fn clear(cls: Obj) -> Obj
+    @objc_class("NSControl") fn control() -> Obj
+    @objc("initWithFrame:") fn init_view(view: Obj, move rect: Rect) -> Obj
+    @objc("setWantsLayer:") fn backed(view: Obj, flag: bool)
+    @objc("window") fn window(view: Obj) -> Obj
+    @objc("setTag:") fn set_tag(obj: Obj, tag: i64)
+    @objc("tag") fn tag(obj: Obj) -> i64
+    @objc("setMenu:") fn menu(view: Obj, menu: Obj)
+    @objc_class("NSMenu") fn menu_class() -> Obj
+    @objc("addItemWithTitle:action:keyEquivalent:") fn item(menu: Obj, title: Obj, sel: Obj, key: Obj) -> Obj
+    @objc("setTarget:") fn target(item: Obj, obj: Obj)
+    @objc("setState:") fn state(item: Obj, value: i64)
+    @objc("state") fn checked(item: Obj) -> i64
+    @objc_class("NSMenuItem") fn menu_item() -> Obj
+    @objc("separatorItem") fn separator(cls: Obj) -> Obj
+    @objc("addItem:") fn add_item(menu: Obj, item: Obj)
+    @objc_class("NSDate") fn date() -> Obj
+    @objc("timeIntervalSinceReferenceDate") fn now(cls: Obj) -> f64
+    @objc_class("NSTimeZone") fn zone() -> Obj
+    @objc("localTimeZone") fn local(cls: Obj) -> Obj
+    @objc("secondsFromGMT") fn offset(zone: Obj) -> i64
+    @objc_class("NSTimer") fn timer() -> Obj
+    @objc("scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:") fn schedule(cls: Obj, interval: f64, target: Obj, sel: Obj, info: Obj, repeats: bool) -> Obj
+    @objc("userInfo") fn info(timer: Obj) -> Obj
+
+    @objc_class("CALayer") fn layer_class() -> Obj
+    @objc("layer") fn layer(obj: Obj) -> Obj
+    @objc("setFrame:") fn bounds(layer: Obj, move rect: Rect)
+    @objc("setAutoresizingMask:") fn autoresize(layer: Obj, mask: u32)
+    @objc("setMagnificationFilter:") fn filter(layer: Obj, value: Obj)
+    @objc("addSublayer:") fn attach(layer: Obj, child: Obj)
+    @objc("setContents:") fn contents(layer: Obj, image: Obj)
+    @objc_class("CATransaction") fn transaction() -> Obj
+    @objc("begin") fn begin(cls: Obj)
+    @objc("setDisableActions:") fn disable(cls: Obj, value: bool)
+    @objc("commit") fn commit(cls: Obj)
+    @objc_class("NSMutableArray") fn array_class() -> Obj
+    @objc("array") fn array(cls: Obj) -> Obj
+    @objc("addObject:") fn append(array: Obj, item: Obj)
+    @objc("objectAtIndex:") fn at(array: Obj, index: u64) -> Obj
+    @objc_class("CAKeyframeAnimation") fn animation() -> Obj
+    @objc("animationWithKeyPath:") fn animate(cls: Obj, path: Obj) -> Obj
+    @objc("setValues:") fn values(animation: Obj, frames: Obj)
+    @objc("setDuration:") fn duration(animation: Obj, value: f64)
+    @objc("setRepeatCount:") fn repeat_count(animation: Obj, value: f32)
+    @objc("setCalculationMode:") fn mode(animation: Obj, value: Obj)
+    @objc("addAnimation:forKey:") fn play(layer: Obj, animation: Obj, key: Obj)
+
+    fn data(allocator: u64, @ptr pixels: [u32], bytes: i64) -> Obj = "CFDataCreate"
+    fn provider(data: Obj) -> Obj = "CGDataProviderCreateWithCFData"
+    fn rgb() -> Obj = "CGColorSpaceCreateDeviceRGB"
+    fn image(w: u64, h: u64, bits: u64, depth: u64, stride: u64, space: Obj, flags: u32, provider: Obj, decode: u64, smooth: bool, intent: i32) -> Obj = "CGImageCreate"
+    fn drop(value: Obj) = "CFRelease"
+    fn window_level(key: i32) -> i32 = "CGWindowLevelForKey"
+}
